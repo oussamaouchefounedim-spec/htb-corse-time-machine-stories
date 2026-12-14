@@ -1,0 +1,51 @@
+# Limites du prototype
+
+## Données
+- **Données anonymisées** : jeu de référence EDF (anonymisé par EDF, textes de contraintes fictifs) ou notre jeu de démonstration (inventé). Les résultats n'ont aucune valeur d'exploitation et ne doivent pas guider des manœuvres réelles.
+- Tracés des lignes simplifiés (lignes droites ou quelques points), sauf rattachement des tracés open data.
+- Réseau limité au 90 kV et aux interconnexions : pas de réseau HTA ni de postes clients.
+- Les transits « mesurés » de la démo sont **générés** par le même calcul que l'estimation, plus un bruit aléatoire.
+
+## Classeur de référence EDF
+- **Sources non identifiées** : le classeur ne dit pas quels postes produisent. Nous supposons que ce sont les 9 postes sans consommation (dont `PosteX1`), avec 80 MW chacun (`reference.sources`).
+- **Capacités des lignes inconnues** : déduites du transit maximal mesuré en 2025 (× 2, au moins 60 MW). Les surcharges du prévisionnel en dépendent.
+- **Sens des transits inconnu** : les valeurs mesurées sont toutes positives ; elles sont affichées de l'extrémité 1 vers l'extrémité 2.
+- **Position approximative de `PosteX1`** : ce poste (nom non anonymisé dans le classeur, renommé à l'import) n'a pas de coordonnées ; il est dessiné à côté de son voisin Poste34. Sa ligne est bien prise en compte dans les calculs.
+- Pas de transits mesurés pour 2027 : ils sont estimés (répartition DC).
+- **Bouclages fictifs** : le classeur ne contient aucune ligne normalement ouverte. Les 3 bouclages (`reference.bouclages`) sont une hypothèse de l'équipe pour illustrer le maillage ; leur tracé est une ligne droite et leur capacité est le minimum retenu (60 MW).
+- Capacités de reprise « N-2 » utilisées telles quelles pour la **reprise par le réseau HTA (20 kV)** d'un poste coupé. Les postes qui assurent cette reprise ne sont pas dans les données : nous retenons les 2 postes alimentés les plus proches (moins de 40 km). Le réseau HTA lui-même n'est pas modélisé.
+
+## Calculs
+- **Analyse topologique** pour la sécurité N-1 : on compte des chemins, on ne vérifie pas les tensions ni la stabilité.
+- **Répartition DC** pour les transits : pas de puissance réactive, pas de pertes, pas de tension ; réactance = valeur globale par km, sauf si une ligne a `reactance_ohm_per_km`. Ordre de grandeur seulement. Une proposition de raccordement s'évalue aussi en DC (jamais de transits mesurés sur un réseau modifié).
+- Plan de production simplifié : import prioritaire puis production locale au prorata ; pas d'ordre de mérite, pas de réserves, pas d'énergies renouvelables variables.
+- Jeu démo : consommation = pointe × profils horaire et mensuel identiques pour tous les postes. Classeur EDF : pointe soir Q80 de la semaine appliquée en continu toute la semaine (règle métier) : les transits estimés surestiment la nuit et les heures creuses, ce qui est volontairement prudent.
+- **Stratégies** (scénarios de l'onglet Simulation) : comparées avec les transits estimés (DC), à une seule date (celle affichée dans la Simulation) ; le « meilleur score » est un classement indicatif. Les stratégies et le choix confirmé sont gardés dans le navigateur (pas partagés entre postes de travail, pas dans la base, perdus si l'on vide les données du navigateur). Une stratégie partagée par lien ne transmet que la date et les ouvrages modifiés.
+- **Proposer une stratégie** : seulement des manœuvres sur l'existant (fermer 1 à 3 bouclages, refermer un ouvrage ouvert dans la simulation) ; ni création d'ouvrage, ni décalage de travaux (voir Planning), ni action sur la production ou la consommation. Recherche bornée (80 combinaisons au plus), transits estimés (DC), mêmes réserves que les suggestions de bouclage. Le N-1 sert seulement à départager deux propositions. C'est un brouillon : l'opérateur vérifie, compare et décide.
+- **Prévision et optimisation du réseau** : aide à la planification, pas du temps réel ni du pilotage. La demande est la pointe hebdomadaire Q80 du classeur EDF (appliquée toute la semaine, sans profil horaire réel) ou le profil horaire × mensuel du jeu démo : aucune mesure horaire n'est inventée, la consommation n'est pas déduite des heures creuses. Seuls la pointe de chaque jour et les instants où le réseau change sont évalués (pas chaque heure). Seules des fermetures de bouclages (1 à 3, 12 configurations au plus par semaine) sont testées : ni décalage de travaux, ni création d'ouvrage, ni commande de production. Transits estimés (DC), sans tension ni protections. Le résultat est la « meilleure configuration testée », pas un optimum global ; l'opérateur décide.
+- **IA (OpenRouter ou OpenAI)** : facultative, elle a besoin d'Internet, d'une clé et d'un budget (appel payant) ; réponse en quelques secondes à une minute. Ses propositions peuvent être fausses ou maladroites : elles ne sont gardées que si le simulateur les vérifie, avec ses propres limites (DC, pas de tension ni de protections). Ses textes (analyse, justification) ne sont pas vérifiés, seules les manœuvres et les indicateurs le sont. Résultat non reproductible d'un appel à l'autre. Les données du réseau à la date sont envoyées au fournisseur (classeur EDF anonymisé compris, décision de l'équipe).
+- Postes représentés par **un seul jeu de barres** : pas de couplage, de sectionneurs ni de jeux de barres multiples ; schémas unifilaires génériques. Consigner le jeu de barres ouvre toutes les lignes du poste.
+- Ouvrir un transformateur limite la puissance délivrable du poste aux transformateurs restants ; pas de secours par le réseau HTA (sauf la capacité de reprise du classeur EDF).
+- **Suggestions de bouclage** : aide à la décision seulement, la fermeture reste une décision de l'opérateur. Elles reposent sur l'estimation DC (même pour une date passée), sans vérification des tensions, des protections, du synchronisme ni de la puissance de court-circuit ; les gains dépendent des capacités estimées. La carte de suggestions teste un seul bouclage à la fois ; les combinaisons sont du ressort de « Proposer une stratégie ».
+- Le **schéma HTA d'un poste isolé** est un schéma de principe : postes voisins supposés (les plus proches encore alimentés), organes de manœuvre HTA et tracé des départs 20 kV non connus.
+- **Contre-expertise** : analyse préliminaire, pas une validation. Les tests de robustesse ne modifient qu'une hypothèse à la fois, avec des variations choisies par l'équipe. La comparaison aux mesures pour une date future utilise le même jour d'une année passée. Les sources externes sont **régionales ou ponctuelles** : météo à 4 points (maille ≈ 10 km), danger feu EFFIS sur une maille ≈ 10 km (environ deux ans d'historique et trois jours de prévision seulement, lecture de la classe sur l'image publique faute d'interrogation ponctuelle), altitude Copernicus au point de grille le plus proche (≤ 350 m du poste), routes OpenStreetMap (collaboratif : un chemin privé peut manquer ; distance à vol d'oiseau). Aucune ne prouve l'exposition d'une ligne (tracé réel inconnu) et les coordonnées des postes du jeu anonymisé sont supposées exactes. Les serveurs publics peuvent être lents ou saturés : une source non prête dans le budget de temps est déclarée indisponible (récupération poursuivie en arrière-plan). Les décisions de l'ingénieur restent dans le navigateur (et dans le rapport Word exporté).
+- **Relief 3D** : les seuils (givre au-dessus de 800 m en hiver, accès difficile au-dessus de 600 m) sont une **hypothèse de l'équipe**, sans donnée EDF ni météo. Le tracé réel des lignes n'est pas connu (droite entre les postes, éventuellement décalée pour les doubles circuits) : le point haut d'une ligne est une **estimation, souvent majorée** en montagne, car une vraie ligne suit les vallées et les cols. Altitudes au pas de ≈ 220 m (tuiles zoom 9). Pas de risque incendie, foudre ni vent modélisé. Les risques relief ne sont pas encore repris dans les contraintes du serveur ni dans le Planning (affichage dans la vue 3D seulement).
+- Le détecteur de conflits ne connaît pas les règles d'exploitation réelles (périodes interdites, moyens de secours, reprise par le réseau HTA).
+
+## Application
+- Authentification minimale : un mot de passe admin (`HTB_ADMIN_PASSWORD`) ouvre le Dashboard ; pas de SSO, sessions en mémoire, pas de rôle simulateur ni de changement de mot de passe. Une clé d'API optionnelle protège seulement l'import. L'Explorer est en lecture seule par conception (aucune manœuvre), pas par droit d'accès.
+- **Un reseed** (`python backend/scripts/seed.py`) **écrase** les postes et lignes ajoutés dans le Dashboard.
+- **Annuler / rétablir** (Dashboard) : une pile globale sur `admin_audit` (pas par utilisateur) ; une nouvelle écriture abandonne le rétablir ; un journal trop ancien (sans instantané) peut être inannulable (409) ; on n'annule pas le jeu initial issu du seed.
+- Longueur d'une ligne créée = distance à vol d'oiseau × `planner.detour_factor` (pas de tracé multi-points).
+- Une **proposition de raccordement** n'est pas une étude de raccordement : graphe borné, transits DC, coût indicatif, l'admin décide.
+- SQLite : adapté à un poste ou à une petite équipe, pas à de nombreux accès concurrents en écriture.
+- Interface prévue pour un écran de PC (pas d'optimisation mobile).
+- Le fond de carte vient d'OpenStreetMap (Internet nécessaire) ; un serveur de tuiles interne est paramétrable. La vue 3D a aussi besoin d'Internet (image satellite Esri, usage de démonstration ; tuiles d'altitude AWS, serveur lent depuis l'Europe : première ouverture de quelques secondes, plus rapide ensuite grâce au cache) ; sans accès, elle l'indique et ne calcule aucun risque. Elle demande WebGL (carte graphique ou rendu logiciel du navigateur).
+- Rapport Word : mise en page simple, sans modèle EDF.
+
+## Pistes d'industrialisation
+1. Brancher les vraies sources : base d'historique des manœuvres, export du programme de travaux (GMAO), base des transits (SCADA).
+2. Remplacer la répartition DC par un calcul de répartition AC (pandapower par exemple) avec des paramètres réels.
+3. Importer les vrais schémas de postes (configuration des jeux de barres) au lieu du schéma générique.
+4. Authentification d'entreprise (SSO) et journal des actions.
+5. PostgreSQL si plusieurs utilisateurs écrivent en même temps.

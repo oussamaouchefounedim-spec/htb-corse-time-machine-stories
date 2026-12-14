@@ -1,0 +1,52 @@
+# 3 parts, each in its own container:
+#   data     -> one-shot job: builds the SQLite DB into the shared volume, then exits
+#   backend  -> FastAPI REST API (http://localhost:8000/docs)
+#   frontend -> nginx serving the web app, proxies /api to backend (http://localhost:8080)
+x-backend-image: &backend-image
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: htb-backend
+  environment:
+    - TZ=Europe/Paris
+    - RESEED=${RESEED:-0}             # RESEED=1 docker compose up  -> rebuild the demo DB
+    # - APP_NOW=2026-12-11T15:30      # freeze "now" for the pitch demo
+    # - HTB_API_KEY=change-me          # protect imports and exports with a key
+    - HTB_ADMIN_PASSWORD=${HTB_ADMIN_PASSWORD:-}   # Dashboard admin session: set it in .env (git-ignored), never in a versioned file
+    - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}   # « Proposer une stratégie » with AI: key in .env (git-ignored)
+    - OPENAI_API_KEY=${OPENAI_API_KEY:-}           # used when there is no OpenRouter key
+    - HTB_AI_MODEL=${HTB_AI_MODEL:-}       # optional, else config ai.model
+  volumes:
+    - htb-data:/app/var
+    - ./config:/app/config:ro         # edit config/app.config.json, then: docker compose restart backend
+    - ./data/private:/app/data/private:ro   # EDF reference workbook (not in Git, not in the image)
+
+services:
+  data:
+    <<: *backend-image
+    command: >
+      sh -c 'if [ ! -f "$$HTB_DB" ] || [ "$$RESEED" = "1" ];
+             then python scripts/seed.py; else echo "Database already present: $$HTB_DB"; fi'
+    restart: "no"
+
+  backend:
+    <<: *backend-image
+    depends_on:
+      data:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: htb-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  htb-data:

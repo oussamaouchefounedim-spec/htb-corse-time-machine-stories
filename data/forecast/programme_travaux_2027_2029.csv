@@ -1,0 +1,24 @@
+id_travaux;ouvrage;date_debut;date_fin;regime;nature;description;limitation_pct;annotation
+T27-001;L-T1-P08;15/02/2027 08:00;19/02/2027 17:00;journalier;Consignation;Remplacement chaînes d'isolateurs;;
+T27-002;L-P18-H2;08/03/2027 07:00;12/03/2027 18:00;continu;Consignation;Renforcement des conducteurs;;
+T27-003;L-P07-H2;12/04/2027 07:00;23/04/2027 18:00;continu;Consignation;Remplacement de pylônes – traversée de montagne;;
+T27-004;L-P06-P07;19/04/2027 08:00;21/04/2027 17:00;journalier;Consignation;Élagage sous la ligne;;
+T27-005;L-P07-H4;20/04/2027 08:00;20/04/2027 16:00;journalier;Consignation;Contrôle thermographique des connexions;;
+T27-006;L-P12-P13;07/06/2027 06:00;11/06/2027 20:00;continu;Consignation;Réhabilitation de la ligne;;
+T27-007;L-P13-P14;10/06/2027 08:00;10/06/2027 17:00;journalier;Consignation;Maintenance cellule 90 kV – poste P14;;
+T27-008;L-P16-P15-1;23/08/2027 08:00;27/08/2027 17:00;journalier;Consignation;Raccordement du 2e circuit P16 – P15;;
+T27-009;L-T2-P17;04/10/2027 07:00;06/10/2027 19:00;continu;Consignation;Essais diélectriques câble souterrain;;
+T27-010;I-ICB-S;01/10/2027 00:00;01/07/2029 00:00;continu;Consignation;Rénovation de l'interconnexion IC-B – câbles et stations de conversion;;
+T27-011;I-ICB-N;01/10/2027 00:00;01/07/2029 00:00;continu;Consignation;Rénovation de l'interconnexion IC-B – câbles et stations de conversion;;
+T27-012;L-P01-P02;15/11/2027 08:00;18/11/2027 17:00;journalier;Consignation;Peinture des pylônes;;
+T28-001;L-P10-P11;07/02/2028 07:00;09/02/2028 18:00;continu;Consignation;Remplacement câble de garde (fibre optique);;
+T28-002;L-P03-P04;03/04/2028 07:00;03/04/2028 15:00;continu;Consignation;Remplacement sectionneur – poste P04;;
+T28-003;I-ICA;16/05/2028 06:00;18/05/2028 20:00;continu;Consignation;Maintenance du câble IC-A;;
+T28-004;L-H3-P16;12/06/2028 08:00;14/06/2028 17:00;journalier;Consignation;Élagage et contrôle des fondations;;
+T28-005;L-T1-P01-1;13/11/2028 08:00;17/11/2028 17:00;journalier;Consignation;Peinture des pylônes;;
+T29-001;L-P05-P06;19/03/2029 08:00;22/03/2029 17:00;journalier;Consignation;Remplacement des isolateurs;;
+T29-002;L-P18-P19;10/03/2029 08:00;10/03/2029 12:00;continu;Consignation;Remplacement disjoncteur – poste P19;;
+T29-003;L-P09-P10;14/05/2029 07:00;17/05/2029 18:00;continu;Consignation;Rehausse de pylônes;;
+T27-013;L-P03-P04;01/07/2027 00:00;31/08/2027 23:00;continu;Limitation;Limitation estivale – tenue thermique des conducteurs;75;
+T27-014;L-T1-P08;01/09/2027 08:00;30/09/2027 18:00;continu;Annotation;Campagne de mesures;;Capteurs de vibration posés sur 12 pylônes
+T28-006;L-T2-P18;15/01/2028 00:00;15/03/2028 00:00;continu;Limitation;Raccord défectueux en attente de remplacement;60;

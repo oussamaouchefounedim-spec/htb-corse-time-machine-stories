@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTB Corse · Time Machine</title>
+  <script src="/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <!-- Logo path, title and subtitle come from config/app.config.json (app.*). -->
+      <img class="brand-logo hidden" id="brand-logo" alt="Logo" />
+      <!-- Dark theme: EDF blue lettering (red channel ~0) becomes white, orange (red channel high) stays orange. -->
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="logo-on-dark" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-0.12 0 0 0 1  -0.85 0 0 0 1  -1.136 0 0 0 1  0 0 0 1 0" /></filter></svg>
+      <div>
+        <h1 id="app-title">HTB Corse · Time Machine</h1>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button data-mode="explore" class="active" title="Réseau de référence à une date : historique et travaux prévus, en lecture seule">Explorer</button>
+      <button data-mode="simulate" class="tab-sim" title="Hypothèses sur le réseau (ouvrir une ligne, consigner, fermer un bouclage), stratégies et propositions. Rien n'est écrit dans la base.">Simulation</button>
+      <button data-mode="compare">Comparer</button>
+      <button data-mode="planning">Planning &amp; risques</button>
+      <button data-mode="schema">Schéma &amp; export</button>
+      <button data-mode="dashboard" class="tab-dash locked" title="Édition du réseau de référence : connexion administrateur requise">Dashboard</button>
+    </nav>
+    <span id="dash-who" class="who hidden">Connecté en administrateur <button type="button" id="dash-logout">Déconnexion</button></span>
+    <button id="theme-toggle" class="theme-toggle" type="button" role="switch" aria-checked="false"
+            title="Passer en mode jour" aria-label="Thème jour ou nuit">
+      <span class="theme-toggle-track" aria-hidden="true">
+        <svg class="theme-ico sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <svg class="theme-ico moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/>
+        </svg>
+        <span class="theme-toggle-knob"></span>
+      </span>
+    </button>
+  </header>
+
+  <main>
+    <!-- EXPLORER (read only) and SIMULATION: same map, two modes (body.sim-mode) -->
+    <section id="view-explore" class="view active">
+      <aside class="map-tools-sidebar" id="map-tools-sidebar" aria-label="Outils de carte">
+        <header class="map-tools-sidebar-head">
+          <div class="dock-title"><span class="explore-sidebar-kicker">CARTE</span><h2>Outils de carte</h2></div>
+          <button type="button" id="map-tools-sidebar-toggle" class="dock-toggle" aria-expanded="true" aria-controls="map-tools-sidebar-body" aria-label="Replier les outils de carte" title="Replier les outils">‹</button>
+        </header>
+        <div class="map-tools-sidebar-body" id="map-tools-sidebar-body">
+          <section class="sidebar-group" aria-labelledby="map-nav-title">
+            <h3 id="map-nav-title">Navigation</h3>
+            <div class="map-nav" role="group" aria-label="Navigation de la carte">
+              <button type="button" data-map-nav="zoom-in" aria-label="Zoom avant" title="Zoom avant">＋</button>
+              <button type="button" data-map-nav="zoom-out" aria-label="Zoom arrière" title="Zoom arrière">−</button>
+              <button type="button" data-map-nav="north" class="hidden" aria-label="Rétablir le nord et l'inclinaison" title="Rétablir le nord">Nord</button>
+            </div>
+          </section>
+          <section class="sidebar-group" aria-labelledby="map-mode-title"><h3 id="map-mode-title">Vue</h3><div id="map-mode-actions" class="sidebar-actions-dynamic"></div></section>
+          <div id="explore-2d-controls">
+            <div id="explore-layers"></div>
+            <section class="sidebar-group" aria-labelledby="map-tools-title"><h3 id="map-tools-title">Recherche et mesures</h3><div id="explore-map-tools"></div></section>
+            <section class="sidebar-group" aria-labelledby="legend-title"><h3 id="legend-title">Légende</h3><div class="legend" id="legend"></div></section>
+          </div>
+          <div id="explore-3d-controls" class="hidden" aria-label="Outils de la vue 3D"></div>
+        </div>
+      </aside>
+      <div class="map-col">
+        <div class="map-wrap">
+          <div id="map" class="map"></div>
+          <aside class="explore-sheet" id="explore-sheet">
+            <button type="button" class="sheet-handle" id="sheet-toggle" aria-expanded="true" title="Replier ou déplier le tableau de bord">
+              <span class="sheet-grip" aria-hidden="true"></span>
+              <span>Tableau de bord</span>
+              <span class="sheet-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="sheet-body">
+              <div class="kpis" id="kpis"></div>
+              <div class="card load-card" id="load-card">
+                <h3>Consommation prévisionnelle <small class="muted" id="load-caption"></small></h3>
+                <div class="load-toolbar">
+                  <label class="load-sub-wrap">Poste
+                    <select id="load-sub" aria-label="Consommation : île ou un poste"></select>
+                  </label>
+                  <div class="load-now" id="load-now"></div>
+                </div>
+                <div class="load-plot">
+                  <canvas id="load-chart" height="168" role="img" aria-label="Série temporelle de la consommation prévisionnelle, un point par semaine"></canvas>
+                  <div id="load-tip" class="load-tip hidden"></div>
+                </div>
+                <p class="load-hint muted">Cliquer une semaine pour s'y rendre (jeudi 19 h, pointe du soir).</p>
+              </div>
+              <div class="card"><h3>Poste <small class="muted" id="poste-power-name"></small></h3><ul id="poste-power" class="list"></ul></div>
+              <div class="card"><h3>Contraintes <small class="muted" id="alerts-count"></small></h3><ul id="alerts" class="list"></ul></div>
+              <div class="card hidden" id="loops-card"><h3>Suggestions de bouclage <small class="muted">aide à la décision</small></h3><div id="loops"></div></div>
+              <div class="card"><h3>Points de fragilité (N-1) <small class="muted">perte d'une seule ligne</small></h3><ul id="critical" class="list"></ul></div>
+            </div>
+          </aside>
+        </div>
+        <div class="simulation-bottom-actions" id="simulation-bottom-actions">
+          <div id="sim-banner" class="sim-banner hidden"></div>
+          <div id="simulation-action-buttons"></div>
+        </div>
+        <div class="strategies hidden" id="strategies"></div>
+      </div>
+      <aside class="explore-sidebar" id="explore-sidebar" aria-label="Commandes de la carte">
+        <header class="explore-sidebar-head">
+          <div><span class="explore-sidebar-kicker">EXPLORER · SIMULATION</span><h2>Temps et détails</h2></div>
+          <button type="button" id="explore-sidebar-toggle" class="explore-sidebar-toggle" aria-expanded="true" aria-controls="explore-sidebar-body" aria-label="Replier le panneau latéral" title="Replier le panneau">›</button>
+        </header>
+        <div class="explore-sidebar-body" id="explore-sidebar-body">
+          <section class="sidebar-group" aria-labelledby="time-controls-title">
+            <h3 id="time-controls-title">Date et période</h3>
+            <div class="card time-card explore-time">
+              <div class="time-head">
+                <span id="time-tag" class="tag">Historique</span>
+                <input type="datetime-local" id="t-input" />
+                <button id="btn-now">Aujourd'hui</button>
+              </div>
+              <canvas id="density" height="46"></canvas>
+              <div class="slider-wrap">
+                <input type="range" id="t-slider" />
+                <div class="now-mark" id="now-mark" title="Aujourd'hui"></div>
+              </div>
+              <div class="slider-labels"><span id="t-min"></span><span class="muted">◀ historique | prévisionnel ▶</span><span id="t-max"></span></div>
+              <div class="controls">
+                <button id="btn-prev" title="Pas précédent (←)">◀</button>
+                <button id="btn-play" class="primary" title="Lecture (espace)">▶ Lecture</button>
+                <button id="btn-next" title="Pas suivant (→)">▶</button>
+                <select id="step">
+                  <option value="60">1 h</option>
+                  <option value="1440" selected>1 jour</option>
+                  <option value="10080">1 semaine</option>
+                  <option value="43200">1 mois</option>
+                </select>
+              </div>
+              <label class="check retained-toggle" id="retained-wrap"><input type="checkbox" id="show-retained" />
+                <span id="retained-label">Afficher la stratégie retenue</span></label>
+            </div>
+          </section>
+          <section class="sidebar-group" aria-labelledby="view-actions-title">
+            <h3 id="view-actions-title">Actions</h3>
+            <div class="sidebar-actions" id="explore-sidebar-actions">
+              <button type="button" id="btn-copy" title="Copier le lien vers cette vue">Copier le lien</button>
+              <button type="button" id="btn-reset" title="Rétablir la date, les couches et la sélection par défaut">Réinitialiser</button>
+            </div>
+          </section>
+          <section class="sidebar-group selection-group" aria-labelledby="selection-title"><h3 id="selection-title">Fiche sélectionnée</h3><div id="detail" class="muted">Sélectionnez un poste ou une ligne sur la carte.</div></section>
+        </div>
+      </aside>
+    </section>
+
+    <!-- COMPARE -->
+    <section id="view-compare" class="view">
+      <div class="compare-main">
+        <aside class="map-tools-sidebar compare-left-sidebar" id="compare-tools-sidebar" aria-label="Outils des cartes comparées">
+          <header class="map-tools-sidebar-head"><div class="dock-title"><span class="explore-sidebar-kicker">COMPARAISON</span><h2>Cartes A et B</h2></div>
+            <button type="button" id="compare-tools-toggle" class="dock-toggle" aria-expanded="true" aria-controls="compare-tools-body" aria-label="Replier les outils des cartes">‹</button></header>
+          <div class="map-tools-sidebar-body" id="compare-tools-body">
+            <section class="sidebar-group" aria-labelledby="compare-periods-title"><h3 id="compare-periods-title">Périodes à comparer</h3>
+              <label class="compare-date">État A<input type="datetime-local" id="c-a" /></label>
+              <label class="compare-date">État B<input type="datetime-local" id="c-b" /></label>
+              <button type="button" id="c-run" class="primary compare-run">Comparer</button>
+              <details class="compare-presets"><summary>Exemples</summary><div id="c-presets" class="presets"></div></details>
+            </section>
+            <section class="sidebar-group" aria-labelledby="compare-map-a-title"><h3 id="compare-map-a-title">Carte A</h3>
+              <div class="map-nav" data-compare-nav="a"><button type="button" data-action="zoom-in" aria-label="Zoom avant sur A">＋</button><button type="button" data-action="zoom-out" aria-label="Zoom arrière sur A">−</button><button type="button" data-action="home">Cadrer</button></div>
+              <div id="compare-map-tools-a"></div></section>
+            <section class="sidebar-group" aria-labelledby="compare-map-b-title"><h3 id="compare-map-b-title">Carte B</h3>
+              <div class="map-nav" data-compare-nav="b"><button type="button" data-action="zoom-in" aria-label="Zoom avant sur B">＋</button><button type="button" data-action="zoom-out" aria-label="Zoom arrière sur B">−</button><button type="button" data-action="home">Cadrer</button></div>
+              <div id="compare-map-tools-b"></div></section>
+          </div>
+        </aside>
+        <div class="compare-maps">
+          <div class="map-wrap"><div class="map-title" id="c-title-a">A</div><div id="map-a" class="map"></div></div>
+          <div class="map-wrap"><div class="map-title" id="c-title-b">B</div><div id="map-b" class="map"></div></div>
+        </div>
+        <aside class="explore-sidebar compare-sidebar" id="compare-sidebar" aria-label="Détail de l'équipement comparé">
+          <header class="explore-sidebar-head"><div><span class="explore-sidebar-kicker">COMPARAISON</span><h2>Fiche sélectionnée</h2></div>
+            <button type="button" id="compare-sidebar-toggle" class="explore-sidebar-toggle" aria-expanded="true" aria-controls="compare-sidebar-body" aria-label="Replier la fiche sélectionnée">›</button></header>
+          <div class="explore-sidebar-body" id="compare-sidebar-body"><section class="sidebar-group selection-group"><div id="compare-selected" class="muted">Cliquez sur une ligne ou un poste.</div></section></div>
+        </aside>
+      </div>
+      <div class="compare-bottom">
+        <div class="card"><h3>Indicateurs</h3><table id="c-kpis" class="table"></table></div>
+        <div class="card"><h3>Lignes dont l'état change <small class="muted">surlignées en violet sur les deux cartes · cliquer pour localiser</small></h3><table id="c-diff" class="table"></table></div>
+        <div class="card"><h3>Postes dont la sécurité change</h3><table id="c-subdiff" class="table"></table></div>
+      </div>
+    </section>
+
+    <!-- PLANNING -->
+    <section id="view-planning" class="view">
+      <div class="planning-layout" id="planning-layout">
+        <aside class="planning-sidebar planning-import" id="planning-import-sidebar" aria-label="Importer un programme de travaux">
+          <header class="planning-panel-head"><div><span class="explore-sidebar-kicker">TRAVAUX</span><h2>Programme</h2></div>
+            <button type="button" id="planning-import-toggle" class="dock-toggle" aria-expanded="true" aria-controls="planning-import-body" aria-label="Replier le panneau programme">‹</button></header>
+          <div class="planning-panel-body" id="planning-import-body">
+            <div class="card">
+              <h3>Importer un programme de travaux</h3>
+              <form id="import-form">
+                <label for="import-file">Fichier CSV ou Excel</label>
+                <input type="file" id="import-file" accept=".csv,.xlsx" />
+                <label class="check"><input type="checkbox" id="import-replace" checked /> Remplacer le programme existant</label>
+                <button class="primary" type="submit">Importer</button>
+              </form>
+              <p class="muted small">CSV (; ou ,) ou Excel. Colonnes reconnues : ouvrage/ligne, date_debut, date_fin, regime (continu/journalier), nature (consignation, défaut, limitation, annotation), description, id_travaux, limitation_pct, annotation.</p>
+              <div id="import-report"></div>
+            </div>
+          </div>
+        </aside>
+        <aside class="planning-sidebar planning-risks" id="planning-risks-sidebar" aria-label="Conflits de consignation détectés">
+          <header class="planning-panel-head"><div><span class="explore-sidebar-kicker">ANALYSE</span><h2>Risques et conflits</h2></div>
+            <button type="button" id="planning-risks-toggle" class="dock-toggle" aria-expanded="true" aria-controls="planning-risks-body" aria-label="Replier les risques">›</button></header>
+          <div class="planning-panel-body" id="planning-risks-body">
+            <div class="card risks-card"><h3>Conflits de consignation détectés <small class="muted" id="risk-count"></small></h3><div id="risks" class="muted">Analyse en cours…</div></div>
+          </div>
+        </aside>
+        <section class="card gantt-card planning-bottom" aria-labelledby="planning-gantt-title">
+          <h3 id="planning-gantt-title">Programme prévisionnel des travaux</h3>
+          <div id="gantt"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- SCHEMA & EXPORT -->
+    <section id="view-schema" class="view">
+      <aside class="map-tools-sidebar schema-tools" id="schema-tools-sidebar" aria-label="Options du schéma">
+        <header class="map-tools-sidebar-head"><div class="dock-title"><span class="explore-sidebar-kicker">SCHÉMA</span><h2>Options d’affichage</h2></div>
+          <button type="button" id="schema-tools-toggle" class="dock-toggle" aria-expanded="true" aria-controls="schema-tools-body" aria-label="Replier les options du schéma">‹</button></header>
+        <div class="map-tools-sidebar-body" id="schema-tools-body">
+          <section class="sidebar-group"><h3>Date d’effet</h3><label for="s-at">Date</label><input type="datetime-local" id="s-at" /><p id="s-info" class="muted small"></p></section>
+          <section class="sidebar-group"><h3>Informations visibles</h3>
+            <label class="check"><input type="checkbox" id="s-labels" checked /> Noms</label>
+            <label class="check"><input type="checkbox" id="s-flows" checked /> Transits</label>
+            <label class="check"><input type="checkbox" id="s-cons" checked /> Contraintes</label>
+          </section>
+        </div>
+      </aside>
+      <div class="schema-main">
+        <div id="s-canvas" class="schema-canvas" title="Cliquer sur un poste pour afficher son schéma"></div>
+      </div>
+      <section class="schema-export-dock" aria-labelledby="schema-export-title">
+        <div><h2 id="schema-export-title">Exporter et partager</h2><p class="muted small">Le rapport Word reprend le réseau à la date choisie, les indicateurs, contraintes, lignes hors régime normal et schémas des postes concernés.</p></div>
+        <div class="schema-export-actions"><button type="button" id="s-svg">Exporter SVG</button><button type="button" id="s-png">Exporter PNG</button><button type="button" id="s-docx" class="primary">Rapport Word</button></div>
+      </section>
+      <aside class="panel schema-sidebar" id="schema-sidebar" aria-label="Fiche du poste sélectionné">
+        <header class="schema-sidebar-head"><div><span class="explore-sidebar-kicker">POSTE</span><h2>Schéma unifilaire</h2></div>
+          <button type="button" id="schema-sidebar-toggle" class="explore-sidebar-toggle" aria-expanded="true" aria-controls="schema-sidebar-body" aria-label="Replier le schéma du poste">›</button></header>
+        <div class="schema-sidebar-body" id="schema-sidebar-body">
+        <div class="card">
+          <label for="s-sub">Choisir un poste</label>
+          <select id="s-sub"></select>
+          <div id="s-sub-svg-box" class="pop-svg"></div>
+          <div class="row">
+            <button id="s-sub-svg">SVG</button>
+            <button id="s-sub-png">PNG</button>
+          </div>
+          <p class="muted small">Disjoncteur plein = fermé, vide barré = ouvert. ⚠ = poste concerné par une contrainte (inclus dans le rapport Word).</p>
+        </div>
+        </div>
+      </aside>
+    </section>
+    <!-- DASHBOARD (admin): dated topology edits, never used by Simulation -->
+    <section id="view-dashboard" class="view">
+      <aside class="map-tools-sidebar dash-map-sidebar" id="dash-map-sidebar" aria-label="Navigation et outils de carte">
+        <header class="map-tools-sidebar-head"><div class="dock-title"><span class="explore-sidebar-kicker">CARTE</span><h2>Navigation</h2></div>
+          <button type="button" id="dash-map-sidebar-toggle" class="dock-toggle" aria-expanded="true" aria-controls="dash-map-sidebar-body" aria-label="Replier les outils de carte">‹</button></header>
+        <div class="map-tools-sidebar-body" id="dash-map-sidebar-body">
+          <section class="sidebar-group dash-map-controls" aria-labelledby="dash-map-nav-title">
+            <h3 id="dash-map-nav-title">Navigation et recherche</h3>
+            <div id="dash-map-nav" class="map-nav" role="group" aria-label="Navigation de la carte">
+              <button type="button" data-map-nav="zoom-in" aria-label="Zoom avant" title="Zoom avant">＋</button>
+              <button type="button" data-map-nav="zoom-out" aria-label="Zoom arrière" title="Zoom arrière">−</button>
+            </div>
+            <div id="dash-map-tools"></div>
+          </section>
+        </div>
+      </aside>
+      <div class="dash-map-column">
+        <div class="map-wrap"><div id="dash-map" class="map"></div></div>
+        <div class="dash-bottom-dock">
+          <button type="button" id="dash-bottom-toggle" class="dash-bottom-toggle" aria-expanded="false" aria-controls="dash-epoch">Date d'effet et historique</button>
+          <div id="dash-epoch" class="dash-epoch card hidden">
+          <div class="dash-sub-head">
+            <h3>Date d'effet</h3>
+            <button type="button" id="dash-epoch-close" title="Fermer">✕</button>
+          </div>
+          <input type="datetime-local" id="dash-at" />
+          <p class="muted small">Un ouvrage avec une mise en service future apparaît en projet avant cette date.</p>
+          <div class="row wrap dash-history">
+            <button type="button" id="dash-undo" disabled title="Ctrl+Z">↩ Annuler</button>
+            <button type="button" id="dash-redo" disabled title="Ctrl+Maj+Z">↪ Rétablir</button>
+          </div>
+          <p class="small muted" id="dash-undo-hint"></p>
+        </div>
+        </div>
+      </div>
+      <aside class="panel dash-sidebar" id="dash-sidebar" aria-label="Administration du réseau électrique">
+        <header class="dash-sidebar-head">
+          <div class="dash-sidebar-identity">
+            <span class="dash-sidebar-kicker">RÉSEAU DE RÉFÉRENCE</span>
+            <h2>Administration</h2>
+          </div>
+          <span class="dash-sidebar-status" id="dash-sidebar-status" data-state="locked">Session requise</span>
+          <button type="button" class="dash-sidebar-toggle" id="dash-sidebar-toggle" aria-expanded="true" aria-controls="dash-sidebar-body" aria-label="Replier le panneau d’administration" title="Replier le panneau">›</button>
+        </header>
+        <div class="dash-sidebar-body" id="dash-sidebar-body">
+          <div class="dash-banner">Édition du réseau de référence : chaque modification est datée et enregistrée.</div>
+          <div id="dash-gate" class="card">
+            <h3>Accès administrateur</h3>
+            <p class="muted small">Connectez-vous pour modifier le réseau de référence. Les manœuvres de Simulation restent séparées.</p>
+            <button type="button" id="dash-login-open" class="primary">Se connecter</button>
+          </div>
+          <div id="dash-work" class="hidden">
+            <button type="button" id="dash-add-sub" class="primary dash-add-sub">＋ Ajouter un poste</button>
+            <div class="kpis" id="dash-kpis"></div>
+            <div class="card"><h3>Fiche réseau</h3><div id="dash-detail" class="muted">Cliquez un poste ou une ligne pour le détail. Double-clic sur la carte pour ajouter un poste.</div></div>
+            <div id="dash-sub-panel" class="dash-sub-panel card hidden"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="dash-login" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dash-login-title">
+    <div class="modal-box dash-create">
+      <div class="modal-head">
+        <h3 id="dash-login-title">Administration <small class="muted">Accès réservé</small></h3>
+        <button type="button" id="dash-login-close" title="Fermer (Échap)">✕</button>
+      </div>
+      <p class="muted small">Les manœuvres de l'onglet Simulation n'écrivent jamais le réseau.</p>
+      <form id="dash-login-form">
+        <label>Mot de passe administrateur
+          <input type="password" id="dash-password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="primary">Connexion</button>
+        <p id="dash-login-err" class="warn small"></p>
+      </form>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

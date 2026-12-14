@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+data/*.sqlite
+data/opendata/*.geojson
+.vscode
+.idea
+.claude
+data/private
+2026_hackathon*
+.env

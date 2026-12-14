@@ -1,0 +1,5 @@
+reference,ligne,debut,fin,regime,motif
+E-1,P07 – H4,2027-05-03 08:00,2027-05-03 17:00,journalier,Nom de ligne au lieu de l'identifiant (doit passer)
+E-2,L-INCONNUE,2027-05-04 08:00,2027-05-04 17:00,continu,Ouvrage inconnu (doit être rejeté)
+E-3,L-P10-H4,2027-05-10 17:00,2027-05-10 08:00,continu,Date de fin avant le début (doit être rejeté)
+E-4,L-P10-H4,pas une date,2027-05-11 08:00,continu,Date illisible (doit être rejeté)

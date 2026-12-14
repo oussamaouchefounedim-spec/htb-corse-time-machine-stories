@@ -1,0 +1,265 @@
+{
+  "_doc": "Paramétrage de l'application, modifiable sans toucher au code. Voir docs/CONFIGURATION.md. Redémarrer le backend après modification.",
+  "app": {
+    "title": "HTB Corse · Time Machine",
+    "subtitle": "Prototype · Hackathon 2026 · Défi EDF : visualisation dynamique du réseau très haute tension",
+    "logo": "/brand/logo.png",
+    "default_theme": "dark",
+    "demo_badge": "Données de démonstration anonymisées"
+  },
+  "data": {
+    "network_dir": "data/network",
+    "forecast_file": "data/forecast/programme_travaux_2027_2029.csv",
+    "history_start": "2023-01-01T00:00",
+    "transits_db": "data/transits.sqlite",
+    "transits_history_days": 60,
+    "dataset": "auto",
+    "reference_file": "data/private/reseau_et_contraintes_reference.xlsx"
+  },
+  "reference": {
+    "_doc": "Import du classeur de référence EDF (scripts/import_reference.py). Le classeur n'indique pas les sources : à confirmer avec EDF.",
+    "_sources": "Hypothèse : les 9 postes sans consommation dans le classeur, dont PosteX1 (nom non anonymisé, renommé à l'import).",
+    "label": "Jeu de référence EDF (anonymisé)",
+    "sources": {
+      "Poste16": {"kind": "centrale", "source_mw": 80},
+      "Poste17": {"kind": "centrale", "source_mw": 80},
+      "Poste35": {"kind": "centrale", "source_mw": 80},
+      "Poste37": {"kind": "centrale", "source_mw": 80},
+      "Poste41": {"kind": "centrale", "source_mw": 80},
+      "Poste43": {"kind": "centrale", "source_mw": 80},
+      "Poste44": {"kind": "centrale", "source_mw": 80},
+      "Poste45": {"kind": "centrale", "source_mw": 80},
+      "PosteX1": {"kind": "centrale", "source_mw": 80}
+    },
+    "default_source_mw": 80,
+    "capacity_factor": 2.0,
+    "min_capacity_mw": 60,
+    "parallel_offset_deg": 0.004,
+    "_positions": "Coordonnées [lat, lon] des postes absents de la feuille postes, ex. {\"PosteX1\": [42.1, 9.2]} ; sinon placés à côté d'un voisin.",
+    "positions": {},
+    "_bouclages": "Lignes normalement ouvertes, fermées sur décision (production forte, surcharge, poste coupé). Le classeur EDF n'en donne pas : jeu créé par l'équipe, à remplacer par la liste EDF. close_above_mw = production locale à partir de laquelle la fermeture est proposée.",
+    "bouclages": [
+      {"from": "Poste12", "to": "Poste28"},
+      {"from": "Poste19", "to": "Poste20", "close_above_mw": 450},
+      {"from": "Poste11", "to": "Poste36"}
+    ]
+  },
+  "time": {
+    "now": null,
+    "timezone": "Europe/Paris"
+  },
+  "map": {
+    "bounds": [[41.36, 8.55], [43.02, 9.58]],
+    "tiles_url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "tiles_attribution": "© OpenStreetMap contributors",
+    "labels_min_zoom": 8.5,
+    "decluttering": {
+      "_doc": "Valeurs de départ ajustables dans cette configuration ; à revalider avec le benchmark UI du matériel cible.",
+      "cluster_radius_px": 38,
+      "zoom_overview_max": 8.5,
+      "zoom_detail_min": 10.5,
+      "max_labels_per_viewport": 40,
+      "collision_padding_px": 4,
+      "label_debounce_ms": 120,
+      "default_display_mode": "intelligent",
+      "label_priority": { "critical": 1000, "attention": 400, "source": 250, "standard": 100 }
+    }
+  },
+  "review": {
+    "_doc": "Contre-expertise d'une stratégie (onglet Simulation). Seuils = hypothèses de l'équipe. stress : variations testées (si la conclusion change, elle est « sensible »). measured_gap_* : écart modèle / mesures jugé important. Météo : Open-Meteo (réanalyses, sans clé) ; seuls les points régionaux weather_points sont envoyés, jamais les postes ; normales sur climatology_years années, fenêtre ± window_days jours ; mise en cache sur disque.",
+    "stress": {"capacity_pct": -20, "load_pct": 10, "backup_pct": -10},
+    "high_loading_pct": 80,
+    "hta_margin_pct": 15,
+    "measured_gap_pct": 30,
+    "measured_gap_mw": 10,
+    "weather_enabled": true,
+    "weather_url": "https://archive-api.open-meteo.com/v1/archive",
+    "weather_points": [
+      {"name": "Nord", "lat": 42.6, "lon": 9.3},
+      {"name": "Centre (montagne)", "lat": 42.2, "lon": 9.1},
+      {"name": "Ouest", "lat": 41.95, "lon": 8.8},
+      {"name": "Sud", "lat": 41.6, "lon": 9.1}
+    ],
+    "climatology_years": 5,
+    "window_days": 7,
+    "timeout_s": 60,
+    "gust_kmh": 70,
+    "snow_cm": 1.0,
+    "frost_c": -2,
+    "vigilance_freq": 0.2,
+    "forecast_url": "https://api.open-meteo.com/v1/forecast",
+    "user_agent": "htb-corse-prototype/0.1 (demonstrateur)",
+    "overlap_days": 2,
+    "fire_enabled": true,
+    "fire_url": "https://maps.effis.emergency.copernicus.eu/effis",
+    "fire_layer": "mf010.fwi",
+    "fire_bbox": [8.5, 41.3, 9.6, 43.1],
+    "fire_px_deg": 0.01,
+    "fire_forecast_days": 10,
+    "fire_years": 3,
+    "fire_high_class": 3,
+    "fire_severe_class": 4,
+    "terrain_enabled": true,
+    "terrain_url": "https://api.open-meteo.com/v1/elevation",
+    "terrain_tile_deg": 0.05,
+    "terrain_step_deg": 0.005,
+    "roads_enabled": true,
+    "roads_url": "https://overpass-api.de/api/interpreter",
+    "roads_tile_deg": 0.05,
+    "road_far_m": 500,
+    "access_altitude_m": 600,
+    "external_budget_s": 20
+  },
+  "relief": {
+    "_doc": "Vue 3D relief (bouton « 3D relief » de la carte). Altitudes : tuiles Terrarium ouvertes (sans clé), lues par le navigateur. Seuils = hypothèses de l'équipe, pas des données EDF : givre/neige sur une ligne dont le point haut dépasse icing_altitude_m pendant les mois d'hiver (analysis.winter_months) ; accès difficile à un poste au-dessus de access_altitude_m (intervention plus longue). Si dem_url change, mettre à jour img-src / connect-src de frontend/nginx.conf.",
+    "enabled": true,
+    "dem_url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "dem_attribution": "Relief : Mapzen Terrarium (AWS Open Data)",
+    "imagery_url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "imagery_attribution": "Imagerie © Esri, Maxar, Earthstar Geographics",
+    "default_basemap": "satellite",
+    "buildings_url": "https://tiles.openfreemap.org/planet",
+    "dem_zoom": 9,
+    "dem_max_zoom": 11,
+    "exaggeration": 1.5,
+    "pitch": 60,
+    "icing_altitude_m": 800,
+    "access_altitude_m": 600,
+    "sample_km": 0.5
+  },
+  "statuses": {
+    "en_service": {
+      "label": "Sous tension",
+      "color": "#88D910"
+    },
+    "degrade": {
+      "label": "État dégradé (limitée)",
+      "color": "#22d3ee"
+    },
+    "consignee": {
+      "label": "Consignée (ouverte pour travaux)",
+      "color": "#ffb000"
+    },
+    "defaut": {
+      "label": "Défaut / déclenchement",
+      "color": "#ff4d4d"
+    },
+    "projet": {
+      "label": "En projet",
+      "color": "#a78bfa"
+    },
+    "deposee": {
+      "label": "Déposée",
+      "color": "#6b7280"
+    },
+    "simulee": {
+      "label": "Ouverte (simulation)",
+      "color": "#f472b6"
+    },
+    "ouverte": {
+      "label": "Bouclage ouvert (exploitation normale)",
+      "color": "#94a3b8"
+    }
+  },
+  "layers": {
+    "lignes": {
+      "label": "Lignes",
+      "visible": true
+    },
+    "postes": {
+      "label": "Postes",
+      "visible": true
+    },
+    "noms": {
+      "label": "Noms",
+      "visible": true
+    },
+    "transformateurs": {
+      "label": "Transformateurs",
+      "visible": false
+    },
+    "transits": {
+      "label": "Transits (MW)",
+      "visible": false
+    },
+    "contraintes": {
+      "label": "Contraintes",
+      "visible": true
+    },
+    "annotations": {
+      "label": "Annotations",
+      "visible": true
+    },
+    "reprise_hta": {
+      "label": "Reprise HTA (20 kV)",
+      "visible": true
+    },
+    "fragilites": {
+      "label": "Lignes critiques (N-1)",
+      "visible": true
+    }
+  },
+  "analysis": {
+    "overload_pct": 100,
+    "high_load_pct": 90,
+    "import_dispatch_pct": 85,
+    "reactance_ohm_per_km": 0.4,
+    "hour_profile": [0.62, 0.58, 0.55, 0.54, 0.55, 0.6, 0.7, 0.8, 0.85, 0.86, 0.86, 0.87, 0.88, 0.86, 0.84, 0.83, 0.85, 0.9, 0.97, 1.0, 0.98, 0.92, 0.82, 0.7],
+    "month_profile": [1.0, 0.95, 0.85, 0.72, 0.68, 0.8, 0.97, 1.0, 0.82, 0.7, 0.82, 0.97],
+    "winter_months": [11, 12, 1, 2, 3],
+    "transformer_power_factor": 0.95,
+    "hta_neighbours": 2,
+    "hta_max_km": 40,
+    "_weekly_load": "Classeur EDF : consommation des postes donnée semaine par semaine (pointe soir Q80). true = cette valeur s'applique en continu à tous les jours et toutes les heures de la semaine (règle métier) ; false = modulée par hour_profile.",
+    "weekly_load_continuous": true,
+    "_max_scenarios": "Nombre maximal de stratégies de l'onglet Simulation (tableau sous la carte, comparaison côte à côte).",
+    "max_scenarios": 6
+  },
+  "line_types": {
+    "_doc": "Catalogue des types de ligne du Dashboard. reactance_ohm_per_km null = valeur globale analysis (les transits du jeu démo ne changent pas). cost_keur_per_km sert seulement à classer les propositions de raccordement.",
+    "aerien": {"label": "Aérien", "voltages_kv": [90], "capacity_mw": 80, "reactance_ohm_per_km": null, "cost_keur_per_km": 250},
+    "souterrain": {"label": "Souterrain", "voltages_kv": [90], "capacity_mw": 80, "reactance_ohm_per_km": null, "cost_keur_per_km": 800},
+    "sous-marin": {"label": "Sous-marin (CA)", "voltages_kv": [90, 150, 200], "capacity_mw": 80, "reactance_ohm_per_km": null, "cost_keur_per_km": 1500},
+    "hvdc": {"label": "Courant continu (HVDC)", "voltages_kv": [150, 200], "capacity_mw": 80, "reactance_ohm_per_km": null, "cost_keur_per_km": 2000}
+  },
+  "planner": {
+    "neighbours": 5,
+    "max_km": 60,
+    "detour_factor": 1.15
+  },
+  "risks": {
+    "max_shift_days": 45
+  },
+  "security": {
+    "api_key": null,
+    "max_upload_mb": 10,
+    "allowed_upload_extensions": [".csv", ".xlsx"],
+    "cors_origins": ["http://localhost:5173", "http://127.0.0.1:5173"]
+  },
+  "export": {
+    "document_title": "Rapport d'état du réseau HTB",
+    "organisation": "Prototype – Hackathon 2026"
+  },
+  "ai": {
+    "_": "« Proposer une stratégie » avec l'IA (OpenRouter ou OpenAI). La clé n'est jamais ici : variable d'environnement OPENROUTER_API_KEY (prioritaire) ou OPENAI_API_KEY, ou fichier .env à la racine (ignoré par Git). Sans clé, la proposition se fait par recherche sur le graphe seulement.",
+    "enabled": true,
+    "_base_url": "API compatible OpenAI (chat/completions).",
+    "base_url": "https://api.openai.com/v1",
+    "_model": "Modèle OpenAI ; la variable HTB_AI_MODEL a priorité.",
+    "model": "gpt-5-mini",
+    "openrouter_base_url": "https://openrouter.ai/api/v1",
+    "_openrouter_model": "Modèle OpenRouter (forme fournisseur/modèle, il doit accepter les sorties JSON structurées) ; HTB_AI_MODEL a priorité. Modèle gratuit par défaut (compte sans crédit) ; avec du crédit, openai/gpt-5-mini est plus fiable. Les modèles « :free » peuvent disparaître ou être limités en nombre d'appels par jour.",
+    "openrouter_model": "meta/muse-ember-1.1:free",
+    "_reasoning_effort": "Envoyé seulement aux modèles de raisonnement (gpt-5, o1, o3, o4, aussi via OpenRouter) ; vide = valeur par défaut du modèle.",
+    "reasoning_effort": "low",
+    "timeout_s": 60,
+    "max_completion_tokens": 16000,
+    "_retries": "Nouvel essai automatique si la réponse de l'IA est coupée, vide ou illisible (fréquent avec les modèles gratuits).",
+    "retries": 1,
+    "_max_calls_per_minute": "Appels à l'IA au plus par minute pour tout le serveur (chaque appel est payant).",
+    "max_calls_per_minute": 10,
+    "_max_strategies": "Stratégies demandées à l'IA, chacune vérifiée par le simulateur.",
+    "max_strategies": 3,
+    "max_actions": 4
+  }
+}

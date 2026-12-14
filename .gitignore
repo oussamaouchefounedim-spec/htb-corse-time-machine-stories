@@ -1,0 +1,35 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Generated database (rebuild with: python backend/scripts/seed.py)
+data/*.sqlite
+data/*.sqlite-journal
+
+# Downloaded open data (large, re-downloadable)
+data/opendata/*.geojson
+data/opendata/*.zip
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+.env
+
+# EDF material (reference workbook, notice): never versioned, see docs/DONNEES.md
+data/private/
+2026_hackathon*/
+
+# Working Word specs and EDF briefs dropped in docs/ (jury docs are Markdown)
+docs/*.docx
+
+# Weather cache of the Contre-expertise (re-downloadable)
+data/cache/
